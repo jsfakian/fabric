@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.env.*
+*.sqlite3
+
+# Django
+staticfiles/
+media/
+
+# Docker volumes / data
+pgdata/
+odoo_data/
+bridge_pgdata/
+certbot/
+
+# Env files
+env/*.env
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+

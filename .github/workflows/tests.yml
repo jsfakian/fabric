@@ -1,0 +1,83 @@
+name: tests
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+
+jobs:
+  django-tests:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: odoo_bridge
+          POSTGRES_USER: odoo_bridge
+          POSTGRES_PASSWORD: bridge_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U odoo_bridge -d odoo_bridge"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    env:
+      CI: "true"
+
+      DJANGO_SECRET_KEY: "ci-secret"
+      DJANGO_DEBUG: "0"
+      DJANGO_ALLOWED_HOSTS: "localhost,127.0.0.1"
+
+      POSTGRES_DB: "odoo_bridge"
+      POSTGRES_USER: "odoo_bridge"
+      POSTGRES_PASSWORD: "bridge_pass"
+      POSTGRES_HOST: "127.0.0.1"
+      POSTGRES_PORT: "5432"
+
+      REDIS_URL: "redis://127.0.0.1:6379/0"
+      CELERY_BROKER_URL: "redis://127.0.0.1:6379/0"
+      CELERY_RESULT_BACKEND: "redis://127.0.0.1:6379/0"
+
+      # Odoo vars just to satisfy settings import (we won't call Odoo in unit tests)
+      ODOO_URL: "http://127.0.0.1:8069"
+      ODOO_DB: "odoo"
+      ODOO_USER: "admin"
+      ODOO_PASSWORD: "admin"
+
+      WEBHOOK_TOKEN: "test-token"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -U pip
+          pip install -r requirements-dev.txt
+
+      - name: Run migrations
+        run: |
+          python manage.py migrate --noinput
+
+      - name: Run tests
+        run: |
+          pytest --cov=bridge --cov-report=term-missing
+

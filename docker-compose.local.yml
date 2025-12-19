@@ -1,0 +1,90 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - odoo
+      - bridge
+    restart: unless-stopped
+
+  # ----- ODOO -----
+  odoo-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: odoo
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo_pass
+    volumes:
+      - odoo_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  odoo:
+    image: odoo:17.0
+    env_file: ./env/odoo.local.env
+    depends_on:
+      - odoo-db
+    expose:
+      - "8069"
+    volumes:
+      - odoo_data:/var/lib/odoo
+      - ./odoo/addons:/mnt/extra-addons
+      - ./odoo/odoo.conf:/etc/odoo/odoo.conf:ro
+    restart: unless-stopped
+
+  # ----- BRIDGE -----
+  bridge-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: odoo_bridge
+      POSTGRES_USER: odoo_bridge
+      POSTGRES_PASSWORD: bridge_pass
+    volumes:
+      - bridge_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  bridge:
+    build: ./bridge
+    env_file: ./env/bridge.local.env
+    depends_on:
+      - bridge-db
+      - redis
+    expose:
+      - "8000"
+    command: >
+      sh -c "
+      python manage.py migrate &&
+      python manage.py collectstatic --noinput &&
+      python manage.py runserver 0.0.0.0:8000
+      "
+    restart: unless-stopped
+
+  bridge-worker:
+    build: ./bridge
+    env_file: ./env/bridge.local.env
+    depends_on:
+      - bridge-db
+      - redis
+    command: celery -A config worker -l INFO
+    restart: unless-stopped
+
+  bridge-beat:
+    build: ./bridge
+    env_file: ./env/bridge.local.env
+    depends_on:
+      - bridge-db
+      - redis
+    command: celery -A config beat -l INFO
+    restart: unless-stopped
+
+volumes:
+  odoo_pgdata:
+  odoo_data:
+  bridge_pgdata:
+
