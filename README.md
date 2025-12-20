@@ -126,6 +126,23 @@ This project provides a production-ready integration layer between Odoo Communit
 
 ```
 
+## Components
+
+### Odoo = ERP Core / Source of Truth
+
+* Partners
+* Products
+* Orders
+* Accounting
+
+### Django bridge = Integration & Control Layer
+
+* Webhooks
+* Scheduled sync
+* External APIs
+* Business orchestration
+* MyData / third party systems / BI
+
 ## Features
 
 ### Odoo Community
