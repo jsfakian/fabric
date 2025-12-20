@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+# Render template -> actual config
+envsubst < /etc/odoo/odoo.conf.template > /etc/odoo/odoo.conf
+
+# Exec the original entrypoint/cmd
+exec /entrypoint.sh "$@"

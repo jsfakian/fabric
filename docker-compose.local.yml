@@ -4,7 +4,8 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      # - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
     depends_on:
       - odoo
       - bridge
@@ -13,26 +14,28 @@ services:
   # ----- ODOO -----
   odoo-db:
     image: postgres:16-alpine
+    env_file:
+      - env/odoo.local.env
     environment:
-      POSTGRES_DB: odoo
-      POSTGRES_USER: odoo
-      POSTGRES_PASSWORD: odoo_pass
-    volumes:
-      - odoo_pgdata:/var/lib/postgresql/data
-    restart: unless-stopped
+      POSTGRES_USER: ${ODOO_DB_USER}
+      POSTGRES_PASSWORD: ${ODOO_DB_PASSWORD}
+      POSTGRES_DB: postgres
 
   odoo:
-    image: odoo:17.0
-    env_file: ./env/odoo.local.env
+    build:
+      context: ./odoo
+      dockerfile: Dockerfile
     depends_on:
       - odoo-db
-    expose:
-      - "8069"
+    env_file:
+      - env/odoo.local.env
     volumes:
-      - odoo_data:/var/lib/odoo
+      - ./odoo/odoo.conf.template:/etc/odoo/odoo.conf.template:ro
+      - ./odoo/render-odoo-conf:/usr/local/bin/render-odoo-conf:ro
       - ./odoo/addons:/mnt/extra-addons
-      - ./odoo/odoo.conf:/etc/odoo/odoo.conf:ro
-    restart: unless-stopped
+      - mycrm_odoo_data:/var/lib/odoo
+    entrypoint: ["/usr/local/bin/render-odoo-conf"]
+    command: ["odoo"]
 
   # ----- BRIDGE -----
   bridge-db:
@@ -87,4 +90,6 @@ volumes:
   odoo_pgdata:
   odoo_data:
   bridge_pgdata:
+  mycrm_odoo_data:
+  mycrm_odoo_pgdata:
 

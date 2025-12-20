@@ -1,0 +1,15 @@
+[options]
+db_host = ${ODOO_DB_HOST}
+db_port = ${ODOO_DB_PORT}
+db_user = ${ODOO_DB_USER}
+db_password = ${ODOO_DB_PASSWORD}
+
+addons_path = ${ODOO_ADDONS_PATH}
+
+admin_passwd = ${ODOO_ADMIN_PASSWD}
+proxy_mode = ${ODOO_PROXY_MODE}
+log_level = ${ODOO_LOG_LEVEL}
+
+workers = 0
+max_cron_threads = 1
+
